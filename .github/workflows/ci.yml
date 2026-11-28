@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  kvalitet-i-testovi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalacija zavisnosti
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Ruff – lint
+        run: ruff check .
+
+      - name: Ruff – format
+        run: ruff format --check .
+
+      - name: Mypy – provjera tipova
+        run: mypy app
+
+      - name: Pytest – testovi i pokrivenost
+        run: pytest --cov=app --cov-report=term-missing --cov-fail-under=90
+
+  bezbjednost:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalacija zavisnosti
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Bandit – bezbjednost koda
+        run: bandit -c pyproject.toml -r app
+
+      - name: pip-audit – ranjive zavisnosti
+        run: pip-audit -r requirements.txt
